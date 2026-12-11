@@ -1,0 +1,90 @@
+import { getStore } from '../data/store';
+import { AppError } from '../middleware/errorHandler';
+import { Loan, MembershipTier } from '../models/types';
+import { addDays, now } from '../utils/clock';
+
+export const DEFAULT_LOAN_DAYS = 7;
+export const MAX_LOAN_DAYS = 28;
+
+const LOAN_LIMITS: Record<MembershipTier, number> = {
+  standard: 2,
+  premium: 5,
+};
+
+interface LoanFilter {
+  memberId?: number;
+  activeOnly?: boolean;
+}
+
+export function listLoans(filter: LoanFilter = {}): Loan[] {
+  let { loans } = getStore();
+
+  if (filter.memberId !== undefined) {
+    loans = loans.filter((l) => l.memberId === filter.memberId);
+  }
+  if (filter.activeOnly) {
+    loans = loans.filter((l) => l.returnedAt === null);
+  }
+
+  return loans;
+}
+
+export function getLoan(id: number): Loan | undefined {
+  return getStore().loans.find((l) => l.id === id);
+}
+
+export function getActiveLoansForMember(memberId: number): Loan[] {
+  return getStore().loans.filter((l) => l.memberId === memberId && l.returnedAt === null);
+}
+
+export function borrowTool(toolId: number, memberId: number, days: number = DEFAULT_LOAN_DAYS): Loan {
+  const store = getStore();
+
+  const tool = store.tools.find((t) => t.id === toolId);
+  if (!tool) {
+    throw new AppError(404, `Tool ${toolId} not found`);
+  }
+
+  const member = store.members.find((m) => m.id === memberId);
+  if (!member) {
+    throw new AppError(404, `Member ${memberId} not found`);
+  }
+
+  if (!tool.available) {
+    throw new AppError(409, 'Tool is not available');
+  }
+
+  const activeLoans = getActiveLoansForMember(memberId);
+  if (activeLoans.length > LOAN_LIMITS[member.tier]) {
+    throw new AppError(409, `Loan limit reached for ${member.tier} members`);
+  }
+
+  const borrowedAt = now();
+  const loan: Loan = {
+    id: store.nextLoanId++,
+    toolId,
+    memberId,
+    borrowedAt: borrowedAt.toISOString(),
+    dueAt: addDays(borrowedAt, days).toISOString(),
+    returnedAt: null,
+  };
+
+  store.loans.push(loan);
+  tool.available = false;
+
+  return loan;
+}
+
+export function returnLoan(loanId: number): Loan {
+  const loan = getLoan(loanId);
+  if (!loan) {
+    throw new AppError(404, `Loan ${loanId} not found`);
+  }
+  if (loan.returnedAt !== null) {
+    throw new AppError(409, 'Loan has already been returned');
+  }
+
+  loan.returnedAt = now().toISOString();
+
+  return loan;
+}
