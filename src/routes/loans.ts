@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireApiKey } from '../middleware/apiKey';
 import { AppError } from '../middleware/errorHandler';
-import { borrowTool, getLoan, listLoans, MAX_LOAN_DAYS, returnLoan } from '../services/loanService';
+import { borrowTool, getLoan, listLoans, MAX_LOAN_DAYS, returnLoan, getOverdueLoans } from '../services/loanService';
 import { isPositiveInteger, parseId } from '../utils/validators';
 
 const router = Router();
@@ -19,6 +19,10 @@ router.get('/', (req, res) => {
   const activeOnly = req.query.active === 'true';
 
   res.json(listLoans({ memberId, activeOnly }));
+});
+
+router.get('/overdue', (req, res) => {
+  res.json(getOverdueLoans());
 });
 
 router.get('/:id', (req, res) => {

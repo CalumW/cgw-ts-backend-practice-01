@@ -1,7 +1,7 @@
 import { getStore } from '../data/store';
 import { AppError } from '../middleware/errorHandler';
-import { Loan, MembershipTier } from '../models/types';
-import { addDays, now } from '../utils/clock';
+import { Loan, MembershipTier, OverdueLoan } from '../models/types';
+import { addDays, now, MS_PER_DAY } from '../utils/clock';
 
 export const DEFAULT_LOAN_DAYS = 7;
 export const MAX_LOAN_DAYS = 28;
@@ -35,6 +35,35 @@ export function getLoan(id: number): Loan | undefined {
 
 export function getActiveLoansForMember(memberId: number): Loan[] {
   return getStore().loans.filter((l) => l.memberId === memberId && l.returnedAt === null);
+}
+
+export function getOverdueLoans(): OverdueLoan[] {
+  const { loans, members, tools } = getStore();
+  const nowMs = now().getTime();
+
+  return loans
+    .filter((l) => l.returnedAt === null && new Date(l.dueAt).getTime() < nowMs)
+    .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime())
+    .map((l) => {
+      const member = members.find((m) => m.id === l.memberId);
+      if (!member) {
+        throw new AppError(500, `Data integrity error: loan ${l.id} references member ${l.memberId}, who does not exist`);
+      }
+
+      const tool = tools.find((t) => t.id === l.toolId);
+      if (!tool) {
+        throw new AppError(500, `Data integrity error: loan ${l.id} references tool ${l.toolId}, which does not exist`);
+      }
+
+      return {
+        loanId: l.id,
+        toolName: tool.name,
+        memberName: member.name,
+        memberEmail: member.email,
+        dueAt: l.dueAt,
+        daysOverdue: Math.ceil((nowMs - new Date(l.dueAt).getTime()) / MS_PER_DAY),
+      };
+    });
 }
 
 export function borrowTool(toolId: number, memberId: number, days: number = DEFAULT_LOAN_DAYS): Loan {

@@ -26,6 +26,15 @@ export interface Loan {
   returnedAt: string | null; // ISO 8601, null while the tool is still out
 }
 
+export interface OverdueLoan {
+  loanId: number;
+  toolName: string;
+  memberName: string;
+  memberEmail: string;
+  dueAt: string; // ISO 8601
+  daysOverdue: number;
+}
+
 export interface Store {
   tools: Tool[];
   members: Member[];
