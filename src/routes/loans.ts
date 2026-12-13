@@ -4,17 +4,22 @@ import { AppError } from '../middleware/errorHandler';
 import { borrowTool, getLoan, listLoans, MAX_LOAN_DAYS, returnLoan, getOverdueLoans } from '../services/loanService';
 import { isPositiveInteger, parseId } from '../utils/validators';
 
-const router = Router();
-
-router.get('/', (req, res) => {
-  let memberId: number | undefined;
-  if (req.query.memberId !== undefined) {
-    const parsed = parseId(String(req.query.memberId));
+// Type unknown because Express types req.query values loosely
+function parseOptionalMemberId(memberId: unknown): number | undefined {
+  if (memberId !== undefined) {
+    const parsed = parseId(String(memberId));
     if (parsed === null) {
       throw new AppError(400, 'memberId must be a positive whole number');
     }
-    memberId = parsed;
+    return parsed;
   }
+  return undefined;
+}
+
+const router = Router();
+
+router.get('/', (req, res) => {
+  const memberId: number | undefined = parseOptionalMemberId(req.query.memberId);
 
   const activeOnly = req.query.active === 'true';
 
@@ -22,7 +27,9 @@ router.get('/', (req, res) => {
 });
 
 router.get('/overdue', (req, res) => {
-  res.json(getOverdueLoans());
+  const memberId: number | undefined = parseOptionalMemberId(req.query.memberId);
+
+  res.json(getOverdueLoans(memberId));
 });
 
 router.get('/:id', (req, res) => {

@@ -37,9 +37,14 @@ export function getActiveLoansForMember(memberId: number): Loan[] {
   return getStore().loans.filter((l) => l.memberId === memberId && l.returnedAt === null);
 }
 
-export function getOverdueLoans(): OverdueLoan[] {
-  const { loans, members, tools } = getStore();
+export function getOverdueLoans(memberId: number | undefined): OverdueLoan[] {
+  const { members, tools } = getStore();
+  let { loans } = getStore();
   const nowMs = now().getTime();
+
+  if (memberId !== undefined) {
+    loans = loans.filter((l) => l.memberId === memberId);
+  }
 
   return loans
     .filter((l) => l.returnedAt === null && new Date(l.dueAt).getTime() < nowMs)

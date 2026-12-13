@@ -60,3 +60,52 @@ describe('POST /loans/:id/return', () => {
     expect(res.status).toBe(409);
   });
 });
+
+describe('GET /loans/overdue', () => {
+  it('returns all overdue loans, most overdue first', async () => {
+    const res = await request(app).get('/loans/overdue');
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((l: { loanId: number }) => l.loanId)).toEqual([8, 1, 3]);
+    expect(res.body[0]).toMatchObject({
+      loanId: 8,
+      toolName: 'Tile Cutter',
+      memberName: 'Elena Rossi',
+      memberEmail: 'elena.rossi@example.com',
+    });
+  });
+
+  it('returns overdue loans for a specific member', async () => {
+    const res = await request(app).get('/loans/overdue?memberId=2');
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((l: { loanId: number }) => l.loanId)).toEqual([1]);
+    expect(res.body[0]).toMatchObject({
+      loanId: 1,
+      toolName: "Cordless Drill",
+      memberName: "Tom Okafor",
+      memberEmail: "tom.okafor@example.com",
+    });
+    expect(new Date(res.body[0].dueAt).getTime()).toBeLessThan(Date.now());
+  });
+
+  it('returns an empty list for a member with no overdue loans', async () => {
+    const res = await request(app).get('/loans/overdue?memberId=1');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('returns an empty list for a member that does not exist', async () => {
+    const res = await request(app).get('/loans/overdue?memberId=999');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('rejects an invalid memberId', async () => {
+    const res = await request(app).get('/loans/overdue?memberId=abc');
+
+    expect(res.status).toBe(400);
+  });
+});
