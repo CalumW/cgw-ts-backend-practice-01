@@ -65,3 +65,59 @@ describe('POST /tools', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('GET /tools pagination', () => {
+  it('still returns a plain array when no pagination parameters are given', async () => {
+    const res = await request(app).get('/tools');
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body).toHaveLength(11);
+  });
+
+  it('returns the requested page with the total', async () => {
+    const res = await request(app).get('/tools?page=1&pageSize=5');
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(5);
+    expect(res.body).toMatchObject({ total: 11, page: 1, pageSize: 5, totalPages: 3 });
+  });
+
+  it('returns the remainder on the last page', async () => {
+    const res = await request(app).get('/tools?page=3&pageSize=5');
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(1);
+  });
+
+  it('returns an empty page beyond the last page', async () => {
+    const res = await request(app).get('/tools?page=99&pageSize=5');
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toEqual([]);
+    expect(res.body.total).toBe(11);
+  });
+
+  it('counts only the matching tools when combined with a category', async () => {
+    const res = await request(app).get('/tools?category=power&page=1&pageSize=2');
+
+    expect(res.status).toBe(200);
+    expect(res.body.items).toHaveLength(2);
+    expect(res.body).toMatchObject({ total: 3, totalPages: 2 });
+  });
+
+  it('uses defaults when only page is given', async () => {
+    const res = await request(app).get('/tools?page=2');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ page: 2, pageSize: 10, total: 11 });
+    expect(res.body.items).toHaveLength(1);
+  });
+
+  it('rejects invalid values', async () => {
+    for (const query of ['page=0', 'page=abc', 'pageSize=0', 'pageSize=-3']) {
+      const res = await request(app).get(`/tools?${query}`);
+      expect(res.status).toBe(400);
+    }
+  });
+});

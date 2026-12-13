@@ -36,18 +36,18 @@ Endpoints marked with a lock below need an `x-api-key` header containing the API
 
 ## Endpoints
 
-| Method | Path                | Auth | Description                                                          |
-| ------ | ------------------- | ---- | -------------------------------------------------------------------- |
-| GET    | `/health`           |      | Health check                                                         |
-| GET    | `/tools`            |      | List tools. Optional `category` query parameter                      |
-| GET    | `/tools/:id`        |      | Get one tool                                                         |
-| POST   | `/tools`            | 🔒   | Add a tool. Body: `name`, `category`, `condition` (good/fair/poor)   |
-| GET    | `/members`          |      | List members                                                         |
-| GET    | `/members/:id`      |      | Get one member                                                       |
-| GET    | `/loans`            |      | List loans. Optional `memberId` and `active=true` query parameters   |
-| GET    | `/loans/:id`        |      | Get one loan                                                         |
-| POST   | `/loans`            | 🔒   | Borrow a tool. Body: `toolId`, `memberId`, optional `days` (1-28)    |
-| POST   | `/loans/:id/return` | 🔒   | Return a tool                                                        |
+| Method | Path                | Auth | Description                                                              |
+| ------ | ------------------- | ---- | ------------------------------------------------------------------------ |
+| GET    | `/health`           |      | Health check                                                             |
+| GET    | `/tools`            |      | List tools. Optional `category`, `page`, and `pageSize` query parameters |
+| GET    | `/tools/:id`        |      | Get one tool                                                             |
+| POST   | `/tools`            | 🔒   | Add a tool. Body: `name`, `category`, `condition` (good/fair/poor)       |
+| GET    | `/members`          |      | List members                                                             |
+| GET    | `/members/:id`      |      | Get one member                                                           |
+| GET    | `/loans`            |      | List loans. Optional `memberId` and `active=true` query parameters       |
+| GET    | `/loans/:id`        |      | Get one loan                                                             |
+| POST   | `/loans`            | 🔒   | Borrow a tool. Body: `toolId`, `memberId`, optional `days` (1-28)        |
+| POST   | `/loans/:id/return` | 🔒   | Return a tool                                                            |
 
 ## Data
 
