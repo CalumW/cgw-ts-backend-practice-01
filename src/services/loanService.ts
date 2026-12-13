@@ -118,6 +118,12 @@ export function returnLoan(loanId: number): Loan {
     throw new AppError(409, 'Loan has already been returned');
   }
 
+  const tool = getStore().tools.find((t) => t.id === loan.toolId);
+  if (!tool) {
+    throw new AppError(500, `Data integrity error: loan ${loan.id} references tool ${loan.toolId}, which does not exist`);
+  }
+  tool.available = true;
+
   loan.returnedAt = now().toISOString();
 
   return loan;

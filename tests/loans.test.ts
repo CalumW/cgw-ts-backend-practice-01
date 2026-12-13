@@ -59,6 +59,25 @@ describe('POST /loans/:id/return', () => {
 
     expect(res.status).toBe(409);
   });
+
+  it('makes the tool available again', async () => {
+    const loanRequest = await request(app).post('/loans').set('x-api-key', API_KEY).send({ toolId: 9, memberId: 1 });
+
+    expect(loanRequest.status).toBe(201);
+    expect(loanRequest.body).toMatchObject({ toolId: 9, memberId: 1, returnedAt: null });
+
+    let tool = await request(app).get('/tools/9');
+    expect(tool.body.available).toBe(false);
+
+    const returnRequest = await request(app).post(`/loans/${loanRequest.body.id}/return`).set('x-api-key', API_KEY);
+    expect(returnRequest.status).toBe(200);
+    expect(returnRequest.body.returnedAt).not.toBeNull();
+    tool = await request(app).get('/tools/9');
+    expect(tool.body.available).toBe(true);
+
+    const secondLoanRequest = await request(app).post('/loans').set('x-api-key', API_KEY).send({ toolId: 9, memberId: 1 });
+    expect(secondLoanRequest.status).toBe(201);
+  });
 });
 
 describe('GET /loans/overdue', () => {
